@@ -1,6 +1,8 @@
 node_modules/
 out/
 dist/
+!dist/
+!dist/*.zip
 bin/
 obj/
 Solutions/**/bin/
