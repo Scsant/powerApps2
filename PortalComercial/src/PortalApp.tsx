@@ -107,6 +107,7 @@ export function PortalApp({ data, selectedRequestId, loadResource, onAction }: P
     { id: "approvals", label: "Aprovações", icon: <ClipboardCheck size={18} /> },
     { id: "admin", label: "Administração", icon: <Settings size={18} />, adminOnly: true }
   ];
+  const visibleNavItems = navItems.filter((item) => !item.adminOnly || isAdmin);
 
   const filteredRequests = React.useMemo(() => {
     return data.requests.filter((request) => {
@@ -130,6 +131,10 @@ export function PortalApp({ data, selectedRequestId, loadResource, onAction }: P
   const activeRequest = data.requests.find((request) => request.ID === activeRequestId) ?? data.requests[0];
   const navigableRequests = filteredRequests.length ? filteredRequests : data.requests;
   const activeIndex = activeRequest ? navigableRequests.findIndex((request) => request.ID === activeRequest.ID) : -1;
+  const activePageIndex = visibleNavItems.findIndex((item) => item.id === view);
+  const currentPage = activePageIndex >= 0 ? visibleNavItems[activePageIndex] : undefined;
+  const previousPage = activePageIndex > 0 ? visibleNavItems[activePageIndex - 1] : undefined;
+  const nextPage = activePageIndex >= 0 && activePageIndex < visibleNavItems.length - 1 ? visibleNavItems[activePageIndex + 1] : undefined;
 
   function openRequest(request: PortalRequest): void {
     setActiveRequestId(request.ID);
@@ -151,6 +156,11 @@ export function PortalApp({ data, selectedRequestId, loadResource, onAction }: P
     setTab("overview");
   }
 
+  function goPage(nextView?: PortalView): void {
+    if (!nextView) return;
+    changeView(nextView);
+  }
+
   if (!hasEnteredSystem) {
     return <LandingPage logoUrl={assetUrls.logo} heroUrl={assetUrls.hero} onEnter={() => setHasEnteredSystem(true)} />;
   }
@@ -162,8 +172,7 @@ export function PortalApp({ data, selectedRequestId, loadResource, onAction }: P
           <BrandLogo logoUrl={assetUrls.logo} compact />
         </div>
         <nav>
-          {navItems
-            .filter((item) => !item.adminOnly || isAdmin)
+          {visibleNavItems
             .map((item) => (
               <button key={item.id} className={view === item.id ? "nav-item active" : "nav-item"} onClick={() => changeView(item.id)} type="button">
                 {item.icon}
@@ -196,8 +205,24 @@ export function PortalApp({ data, selectedRequestId, loadResource, onAction }: P
         {data.parseError ? (
           <StatePanel tone="danger" title="Dados recebidos inválidos" text={data.parseError} />
         ) : (
-          <div className="bracell-content">
-            {view === "home" && <HomeView data={data} onOpen={openRequest} />}
+        <div className="bracell-content">
+          {view !== "details" && currentPage && (
+            <div className="page-stepper" aria-label="Navegação entre páginas">
+              <button type="button" className="page-arrow" onClick={() => goPage(previousPage?.id)} disabled={!previousPage} aria-label="Página anterior">
+                <ChevronLeft size={18} />
+                <span>{previousPage?.label ?? "Anterior"}</span>
+              </button>
+              <div className="page-stepper-current">
+                <span>Página atual</span>
+                <strong>{currentPage.label}</strong>
+              </div>
+              <button type="button" className="page-arrow next" onClick={() => goPage(nextPage?.id)} disabled={!nextPage} aria-label="Próxima página">
+                <span>{nextPage?.label ?? "Próxima"}</span>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          )}
+          {view === "home" && <HomeView data={data} onOpen={openRequest} />}
             {view === "requests" && (
               <RequestsView
                 data={data}

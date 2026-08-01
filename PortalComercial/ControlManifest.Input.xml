@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest>
-  <control namespace="Bracell.VendaAtivos" constructor="PortalComercial" version="0.2.0" display-name-key="PortalComercial_DisplayName" description-key="PortalComercial_Description" control-type="virtual">
+  <control namespace="Bracell.VendaAtivos" constructor="PortalComercial" version="0.2.1" display-name-key="PortalComercial_DisplayName" description-key="PortalComercial_Description" control-type="virtual">
     <external-service-usage enabled="false" />
     <property name="currentUserJson" display-name-key="CurrentUserJson_DisplayName" description-key="CurrentUserJson_Description" of-type="Multiple" usage="input" required="false" />
     <property name="requestsJson" display-name-key="RequestsJson_DisplayName" description-key="RequestsJson_Description" of-type="Multiple" usage="input" required="false" />
