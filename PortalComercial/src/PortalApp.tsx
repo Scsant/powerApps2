@@ -28,10 +28,12 @@ import {
   PortalView,
   RequestStatus
 } from "./types";
+import { embeddedAssetUrls } from "./assetData";
 
 interface PortalAppProps {
   data: PortalData;
   selectedRequestId?: string;
+  loadResource: (resourceName: string, mimeType: string) => Promise<string | undefined>;
   onAction: (action: PortalAction) => void;
 }
 
@@ -44,7 +46,7 @@ interface NavItem {
 
 const today = new Date();
 
-export function PortalApp({ data, selectedRequestId, onAction }: PortalAppProps): React.ReactElement {
+export function PortalApp({ data, selectedRequestId, loadResource, onAction }: PortalAppProps): React.ReactElement {
   const initialRequest = selectedRequestId ? Number(selectedRequestId) : data.requests[0]?.ID;
   const [view, setView] = React.useState<PortalView>(selectedRequestId ? "details" : "home");
   const [activeRequestId, setActiveRequestId] = React.useState<number | undefined>(initialRequest);
@@ -52,6 +54,7 @@ export function PortalApp({ data, selectedRequestId, onAction }: PortalAppProps)
   const [filters, setFilters] = React.useState({ status: "", type: "", priority: "", onlyMine: false, pendingAction: false });
   const [tab, setTab] = React.useState("overview");
   const [hasEnteredSystem, setHasEnteredSystem] = React.useState(Boolean(selectedRequestId));
+  const [assetUrls, setAssetUrls] = React.useState<Record<string, string | undefined>>(embeddedAssetUrls);
   const isAdmin = data.currentUser.roles.some((role) => data.config.allowedAdminRoles.includes(role));
 
   React.useEffect(() => {
@@ -59,6 +62,41 @@ export function PortalApp({ data, selectedRequestId, onAction }: PortalAppProps)
       setHasEnteredSystem(false);
     }
   }, [selectedRequestId]);
+
+  React.useEffect(() => {
+    let isMounted = true;
+
+    async function loadFirst(names: string[], mimeType: string): Promise<string | undefined> {
+      for (const name of names) {
+        const resource = await loadResource(name, mimeType);
+        if (resource) {
+          return resource;
+        }
+      }
+
+      return undefined;
+    }
+
+    async function loadAssets(): Promise<void> {
+      const [logo, hero] = await Promise.all([
+        loadFirst(["assets/bracell_logo-2020.png", "bracell_logo-2020.png"], "image/png"),
+        loadFirst(["assets/ea-innovation-hero.png", "ea-innovation-hero.png"], "image/png")
+      ]);
+
+      if (isMounted) {
+        setAssetUrls({
+          logo: logo ?? embeddedAssetUrls.logo,
+          hero: hero ?? embeddedAssetUrls.hero
+        });
+      }
+    }
+
+    loadAssets();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [loadResource]);
 
   const navItems: NavItem[] = [
     { id: "home", label: "Início", icon: <Home size={18} /> },
@@ -103,14 +141,14 @@ export function PortalApp({ data, selectedRequestId, onAction }: PortalAppProps)
   }
 
   if (!hasEnteredSystem) {
-    return <LandingPage onEnter={() => setHasEnteredSystem(true)} />;
+    return <LandingPage logoUrl={assetUrls.logo} heroUrl={assetUrls.hero} onEnter={() => setHasEnteredSystem(true)} />;
   }
 
   return (
     <section className="bracell-app" aria-label="Portal Comercial de Venda de Ativos">
       <aside className="bracell-sidebar">
         <div className="bracell-brand">
-          <img src="./assets/bracell_logo-2020.png" alt="Bracell" />
+          <BrandLogo logoUrl={assetUrls.logo} compact />
         </div>
         <nav>
           {navItems
@@ -225,11 +263,25 @@ function HomeView({ data, onOpen }: { data: PortalData; onOpen: (request: Portal
   );
 }
 
-function LandingPage({ onEnter }: { onEnter: () => void }): React.ReactElement {
+function BrandLogo({ logoUrl, compact }: { logoUrl?: string; compact?: boolean }): React.ReactElement {
+  if (logoUrl) {
+    return <img className={compact ? "brand-logo compact-logo" : "brand-logo"} src={logoUrl} alt="Bracell" />;
+  }
+
+  return <strong className={compact ? "brand-logo-fallback compact-logo" : "brand-logo-fallback"}>Bracell</strong>;
+}
+
+function LandingPage({ logoUrl, heroUrl, onEnter }: { logoUrl?: string; heroUrl?: string; onEnter: () => void }): React.ReactElement {
+  const heroStyle = heroUrl
+    ? {
+        backgroundImage: `linear-gradient(90deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.28) 32%, rgba(255, 255, 255, 0) 62%), url("${heroUrl}")`
+      }
+    : undefined;
+
   return (
     <section className="landing-page" aria-label="Portal Comercial Bracell">
       <div className="landing-page-copy">
-        <img src="./assets/bracell_logo-2020.png" alt="Bracell" />
+        <BrandLogo logoUrl={logoUrl} />
         <span className="eyebrow">EA Inovation</span>
         <h2>Inteligência aplicada à venda e destinação de ativos</h2>
         <p>
@@ -244,7 +296,7 @@ function LandingPage({ onEnter }: { onEnter: () => void }): React.ReactElement {
           Acessar sistema
         </button>
       </div>
-      <div className="landing-page-visual" role="img" aria-label="IA apoiando gestão de ativos industriais" />
+      <div className="landing-page-visual" style={heroStyle} role="img" aria-label="IA apoiando gestão de ativos industriais" />
     </section>
   );
 }

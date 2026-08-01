@@ -9,6 +9,7 @@ Solutions/**/bin/
 Solutions/**/obj/
 *.log
 pcf-harness-*.png
+pcf-fix*.png
 .pcf/
 .vscode/
 .tmp*/

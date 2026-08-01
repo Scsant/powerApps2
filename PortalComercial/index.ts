@@ -6,11 +6,13 @@ import { buildPortalData } from "./src/dataAdapter";
 export class PortalComercial implements ComponentFramework.ReactControl<IInputs, IOutputs> {
   private notifyOutputChanged!: () => void;
   private currentActionJson = "";
+  private context!: ComponentFramework.Context<IInputs>;
 
   public init(
     context: ComponentFramework.Context<IInputs>,
     notifyOutputChanged: () => void
   ): void {
+    this.context = context;
     this.notifyOutputChanged = notifyOutputChanged;
     context.mode.trackContainerResize(true);
   }
@@ -23,6 +25,7 @@ export class PortalComercial implements ComponentFramework.ReactControl<IInputs,
     return React.createElement(PortalApp, {
       data,
       selectedRequestId,
+      loadResource: (resourceName: string, mimeType: string) => this.loadImageResource(resourceName, mimeType),
       onAction: (action) => {
         this.currentActionJson = JSON.stringify({
           ...action,
@@ -42,5 +45,23 @@ export class PortalComercial implements ComponentFramework.ReactControl<IInputs,
 
   public destroy(): void {
     // React platform controls are disposed by the framework.
+  }
+
+  private loadImageResource(
+    resourceName: string,
+    mimeType: string
+  ): Promise<string | undefined> {
+    return new Promise((resolve) => {
+      this.context.resources.getResource(
+        resourceName,
+        (resource) => {
+          const url = resource.startsWith("data:") || resource.startsWith("blob:") || resource.startsWith("http")
+            ? resource
+            : `data:${mimeType};base64,${resource}`;
+          resolve(url);
+        },
+        () => resolve(undefined)
+      );
+    });
   }
 }

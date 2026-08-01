@@ -14,11 +14,14 @@
   display: grid;
   font-family: "Segoe UI", Arial, sans-serif;
   grid-template-columns: 264px minmax(0, 1fr);
-  min-height: 760px;
+  height: 100%;
+  min-height: 100%;
+  overflow: hidden;
   width: 100%;
 }
 
-.bracell-app * {
+.bracell-app *,
+.landing-page * {
   box-sizing: border-box;
   letter-spacing: 0;
 }
@@ -30,6 +33,8 @@
   display: flex;
   flex-direction: column;
   gap: 28px;
+  min-height: 0;
+  overflow-y: auto;
   padding: 22px 18px;
 }
 
@@ -39,13 +44,22 @@
   gap: 12px;
 }
 
-.bracell-brand img {
+.brand-logo {
   background: var(--bracell-white);
   border-radius: 6px;
   height: 48px;
   object-fit: contain;
   padding: 8px;
   width: 162px;
+}
+
+.brand-logo-fallback {
+  color: var(--bracell-white);
+  display: inline-flex;
+  font-size: 22px;
+  font-style: italic;
+  font-weight: 800;
+  min-height: 40px;
 }
 
 .bracell-sidebar nav {
@@ -96,7 +110,10 @@
 .bracell-main {
   display: grid;
   grid-template-rows: auto 1fr;
+  height: 100%;
+  min-height: 0;
   min-width: 0;
+  overflow: hidden;
 }
 
 .bracell-header {
@@ -183,7 +200,9 @@
 }
 
 .bracell-content {
+  height: 100%;
   min-width: 0;
+  overflow: auto;
   padding: 24px 28px 36px;
 }
 
@@ -205,8 +224,9 @@
   display: grid;
   font-family: "Segoe UI", Arial, sans-serif;
   grid-template-columns: minmax(420px, 0.82fr) minmax(520px, 1.18fr);
-  min-height: 760px;
-  overflow: hidden;
+  height: 100%;
+  min-height: 100%;
+  overflow: auto;
   width: 100%;
 }
 
@@ -217,11 +237,15 @@
   padding: 52px;
 }
 
-.landing-page-copy img {
+.landing-page-copy .brand-logo {
   height: 50px;
   object-fit: contain;
   object-position: left center;
   width: 174px;
+}
+
+.landing-page-copy .brand-logo-fallback {
+  color: var(--bracell-blue);
 }
 
 .landing-page-copy h2 {
@@ -278,16 +302,16 @@
 }
 
 .landing-page-visual {
-  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.28) 32%, rgba(255, 255, 255, 0) 62%), url("../assets/ea-innovation-hero.png");
+  background-color: #eef4fb;
   background-position: center;
   background-size: cover;
-  min-height: 760px;
+  min-height: 100%;
 }
 
 .metric-grid {
   display: grid;
   gap: 14px;
-  grid-template-columns: repeat(7, minmax(128px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
 }
 
 .metric-card,
@@ -440,7 +464,7 @@
   border-radius: 8px;
   display: grid;
   gap: 10px;
-  grid-template-columns: minmax(260px, 1.4fr) repeat(3, minmax(150px, 0.7fr)) auto auto;
+  grid-template-columns: minmax(220px, 1.4fr) repeat(3, minmax(140px, 0.7fr)) auto auto;
   padding: 14px;
 }
 
@@ -807,19 +831,24 @@ textarea {
     display: none;
   }
 
-  .bracell-brand img {
+  .brand-logo.compact-logo {
     height: 40px;
     padding: 6px;
     width: 48px;
   }
 
+  .brand-logo-fallback.compact-logo {
+    font-size: 0;
+  }
+
+  .brand-logo-fallback.compact-logo::before {
+    content: "B";
+    font-size: 20px;
+  }
+
   .nav-item {
     grid-template-columns: 1fr;
     justify-items: center;
-  }
-
-  .metric-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .toolbar,
@@ -835,7 +864,9 @@ textarea {
 
 @media (max-width: 760px) {
   .bracell-app {
-    display: block;
+    display: grid;
+    grid-template-columns: 1fr;
+    overflow: auto;
   }
 
   .bracell-sidebar {
@@ -892,5 +923,38 @@ textarea {
   .ghost-button,
   .danger-button {
     width: 100%;
+  }
+}
+
+@media (max-height: 720px) {
+  .landing-page-copy {
+    gap: 10px;
+    padding-bottom: 28px;
+    padding-top: 28px;
+  }
+
+  .landing-page-copy h2 {
+    font-size: 32px;
+  }
+
+  .landing-page-copy p {
+    font-size: 14px;
+    line-height: 1.42;
+  }
+
+  .landing-enter-button {
+    min-height: 42px;
+    padding: 9px 15px;
+  }
+
+  .bracell-header {
+    min-height: 78px;
+    padding-bottom: 14px;
+    padding-top: 14px;
+  }
+
+  .bracell-content {
+    padding-bottom: 22px;
+    padding-top: 18px;
   }
 }
