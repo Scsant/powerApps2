@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <manifest>
-  <control namespace="Bracell.VendaAtivos" constructor="PortalComercial" version="0.1.0" display-name-key="PortalComercial_DisplayName" description-key="PortalComercial_Description" control-type="virtual">
+  <control namespace="Bracell.VendaAtivos" constructor="PortalComercial" version="0.1.1" display-name-key="PortalComercial_DisplayName" description-key="PortalComercial_Description" control-type="virtual">
     <external-service-usage enabled="false" />
     <property name="currentUserJson" display-name-key="CurrentUserJson_DisplayName" description-key="CurrentUserJson_Description" of-type="Multiple" usage="input" required="false" />
     <property name="requestsJson" display-name-key="RequestsJson_DisplayName" description-key="RequestsJson_Description" of-type="Multiple" usage="input" required="false" />
@@ -12,6 +12,7 @@
       <css path="css/PortalComercial.css" order="1" />
       <img path="assets/bracell_logo-2020.png" />
       <img path="assets/ea-innovation-hero.png" />
+      <resx path="strings/PortalComercial.1033.resx" version="1.0.0" />
       <platform-library name="React" version="16.14.0" />
     </resources>
   </control>
