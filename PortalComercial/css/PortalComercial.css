@@ -648,17 +648,47 @@ textarea {
   color: var(--bracell-danger);
 }
 
+.primary-button:disabled,
+.secondary-button:disabled,
+.ghost-button:disabled,
+.danger-button:disabled,
+.tabs button:disabled,
+.hero-nav-arrow:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .compact {
   min-height: 32px;
   padding: 5px 10px;
 }
 
 .detail-hero {
-  align-items: start;
+  align-items: center;
   display: grid;
   gap: 18px;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto 1fr auto auto;
   padding: 20px;
+}
+
+.hero-nav-arrow,
+.tab-arrow {
+  align-items: center;
+  background: #f5f8fc;
+  border: 1px solid var(--bracell-line);
+  border-radius: 8px;
+  color: var(--bracell-blue);
+  cursor: pointer;
+  display: inline-flex;
+  height: 38px;
+  justify-content: center;
+  min-width: 38px;
+}
+
+.hero-nav-arrow:hover:not(:disabled),
+.tab-arrow:hover:not(:disabled) {
+  background: #e8f0ff;
+  border-color: rgba(36, 84, 168, 0.32);
 }
 
 .detail-hero p {
@@ -692,6 +722,11 @@ textarea {
 .tabs button.active {
   background: #e8f0ff;
   color: var(--bracell-blue);
+}
+
+.tabs .tab-arrow {
+  flex: 0 0 38px;
+  padding: 0;
 }
 
 .stop-card,
@@ -743,6 +778,11 @@ textarea {
   display: grid;
   gap: 14px;
   grid-template-columns: 1fr auto;
+}
+
+.approval-comment {
+  margin-top: 10px;
+  min-height: 76px;
 }
 
 .document-card h3,

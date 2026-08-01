@@ -3,6 +3,8 @@ import {
   AlertTriangle,
   Archive,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ClipboardCheck,
   FileText,
   Home,
@@ -126,6 +128,8 @@ export function PortalApp({ data, selectedRequestId, loadResource, onAction }: P
   }, [data, filters, query]);
 
   const activeRequest = data.requests.find((request) => request.ID === activeRequestId) ?? data.requests[0];
+  const navigableRequests = filteredRequests.length ? filteredRequests : data.requests;
+  const activeIndex = activeRequest ? navigableRequests.findIndex((request) => request.ID === activeRequest.ID) : -1;
 
   function openRequest(request: PortalRequest): void {
     setActiveRequestId(request.ID);
@@ -138,6 +142,13 @@ export function PortalApp({ data, selectedRequestId, loadResource, onAction }: P
     if (nextView !== "details") {
       setTab("overview");
     }
+  }
+
+  function goRequest(offset: number): void {
+    if (!navigableRequests.length || activeIndex < 0) return;
+    const nextIndex = (activeIndex + offset + navigableRequests.length) % navigableRequests.length;
+    setActiveRequestId(navigableRequests[nextIndex].ID);
+    setTab("overview");
   }
 
   if (!hasEnteredSystem) {
@@ -198,8 +209,18 @@ export function PortalApp({ data, selectedRequestId, loadResource, onAction }: P
                 onOpen={openRequest}
               />
             )}
-            {view === "new" && <NewRequestView data={data} onAction={onAction} />}
-            {view === "details" && activeRequest && <DetailsView data={data} request={activeRequest} tab={tab} onTabChange={setTab} onAction={onAction} />}
+            {view === "new" && <NewRequestView data={data} onAction={onAction} onDone={() => changeView("home")} />}
+            {view === "details" && activeRequest && (
+              <DetailsView
+                data={data}
+                request={activeRequest}
+                tab={tab}
+                onTabChange={setTab}
+                onAction={onAction}
+                onPrevious={navigableRequests.length > 1 ? () => goRequest(-1) : undefined}
+                onNext={navigableRequests.length > 1 ? () => goRequest(1) : undefined}
+              />
+            )}
             {view === "approvals" && <ApprovalsView data={data} onOpen={openRequest} onAction={onAction} />}
             {view === "admin" && <AdminView data={data} />}
           </div>
@@ -355,37 +376,136 @@ function RequestsView({
   );
 }
 
-function NewRequestView({ data, onAction }: { data: PortalData; onAction: (action: PortalAction) => void }): React.ReactElement {
-  const [submitted, setSubmitted] = React.useState(false);
+interface NewRequestForm {
+  Title: string;
+  Tipo: string;
+  MotivoDestinacao: string;
+  Area: string;
+  ResponsavelArea: string;
+  ResponsavelAreaEmail: string;
+  Empresa: string;
+  UnidadePlanta: string;
+  Prioridade: string;
+  EmailContato: string;
+  TelefoneContato: string;
+  JustificativaUrgencia: string;
+  ResumoSolicitacao: string;
+  LocalArmazenagem: string;
+}
+
+const emptyNewRequestForm: NewRequestForm = {
+  Title: "",
+  Tipo: "",
+  MotivoDestinacao: "",
+  Area: "",
+  ResponsavelArea: "",
+  ResponsavelAreaEmail: "",
+  Empresa: "",
+  UnidadePlanta: "",
+  Prioridade: "",
+  EmailContato: "",
+  TelefoneContato: "",
+  JustificativaUrgencia: "",
+  ResumoSolicitacao: "",
+  LocalArmazenagem: ""
+};
+
+function NewRequestView({
+  data,
+  onAction,
+  onDone
+}: {
+  data: PortalData;
+  onAction: (action: PortalAction) => void;
+  onDone: () => void;
+}): React.ReactElement {
+  const [form, setForm] = React.useState<NewRequestForm>({
+    ...emptyNewRequestForm,
+    Area: data.currentUser.area ?? "",
+    EmailContato: data.currentUser.email,
+    Prioridade: data.config.priorities[0] ?? "Normal"
+  });
+  const [declared, setDeclared] = React.useState(false);
+  const [feedback, setFeedback] = React.useState<{ tone: "info" | "danger"; title: string; text: string } | undefined>();
   const documentRules = data.config.documentRules;
 
-  function localAction(type: string): void {
-    setSubmitted(true);
-    onAction({ type, payload: { status: "pending-real-persistence" } });
+  function updateField(field: keyof NewRequestForm, value: string): void {
+    setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  function resetAndClose(): void {
+    setForm({ ...emptyNewRequestForm, Area: data.currentUser.area ?? "", EmailContato: data.currentUser.email, Prioridade: data.config.priorities[0] ?? "Normal" });
+    setDeclared(false);
+    onDone();
+  }
+
+  function saveDraft(): void {
+    if (!form.Title.trim()) {
+      setFeedback({ tone: "danger", title: "Informe o titulo", text: "Para salvar rascunho, preencha pelo menos a identificacao da solicitacao." });
+      return;
+    }
+    onAction({ type: "draft.save", payload: { ...form, status: "draft" } });
+    resetAndClose();
+  }
+
+  function submitRequest(): void {
+    const requiredFields: Array<keyof NewRequestForm> = [
+      "Title",
+      "Tipo",
+      "MotivoDestinacao",
+      "Area",
+      "ResponsavelArea",
+      "Empresa",
+      "UnidadePlanta",
+      "Prioridade",
+      "EmailContato",
+      "ResumoSolicitacao",
+      "LocalArmazenagem"
+    ];
+    const hasMissing = requiredFields.some((field) => !form[field].trim());
+    const needsUrgency = ["Alta", "Critica", "Crítica"].includes(form.Prioridade);
+
+    if (hasMissing || !declared || (needsUrgency && !form.JustificativaUrgencia.trim())) {
+      setFeedback({
+        tone: "danger",
+        title: "Revise os campos obrigatorios",
+        text: "Preencha os dados principais, aceite a declaracao e informe a justificativa quando a prioridade for alta ou critica."
+      });
+      return;
+    }
+
+    onAction({ type: "request.submit", payload: { ...form, declared, status: "submitted" } });
+    resetAndClose();
+  }
+
+  function cancelRequest(): void {
+    onAction({ type: "request.cancel", payload: { ...form, status: "cancelled-local" } });
+    resetAndClose();
   }
 
   return (
     <div className="screen-stack">
-      {submitted && <StatePanel tone="info" title="Ação registrada localmente" text="A persistência real será conectada no Power Apps antes da versão funcional." />}
-      <Panel title="Identificação" icon={<PlusCircle size={18} />}>
+      {feedback && <StatePanel tone={feedback.tone} title={feedback.title} text={feedback.text} />}
+      <Panel title="Identificacao" icon={<PlusCircle size={18} />}>
         <div className="form-grid">
-          <Field label="Título ou identificação" placeholder="Resumo curto da solicitação" />
-          <SelectField label="Tipo de solicitação" options={["Resíduo", "Inservível"]} />
-          <SelectField label="Motivo da destinação" options={["Obsolescência", "Desmobilização", "Sucateamento", "Excesso de estoque", "Sem utilização", "Substituição", "Outro"]} />
-          <Field label="Área solicitante" placeholder="Área" />
-          <Field label="Responsável da área" placeholder="Nome do responsável" />
-          <SelectField label="Empresa" options={data.config.companies} />
-          <SelectField label="Unidade ou planta" options={data.config.units} />
-          <SelectField label="Prioridade" options={data.config.priorities} />
-          <Field label="E-mail de contato" placeholder="nome@bracell.com" />
-          <Field label="Telefone de contato" placeholder="+55" />
-          <Field label="Justificativa da urgência" placeholder="Obrigatória para prioridade alta ou crítica" wide />
-          <Field label="Resumo da solicitação" placeholder="Descreva o contexto da venda ou destinação" wide multiline />
-          <Field label="Local de armazenagem" placeholder="Informe onde o material está disponível" wide multiline />
+          <Field label="Titulo ou identificacao" placeholder="Resumo curto da solicitacao" value={form.Title} required onChange={(value) => updateField("Title", value)} />
+          <SelectField label="Tipo de solicitacao" options={["Residuo", "Inservivel"]} value={form.Tipo} required onChange={(value) => updateField("Tipo", value)} />
+          <SelectField label="Motivo da destinacao" options={["Obsolescencia", "Desmobilizacao", "Sucateamento", "Excesso de estoque", "Sem utilizacao", "Substituicao", "Outro"]} value={form.MotivoDestinacao} required onChange={(value) => updateField("MotivoDestinacao", value)} />
+          <Field label="Area solicitante" placeholder="Area" value={form.Area} required onChange={(value) => updateField("Area", value)} />
+          <Field label="Responsavel da area" placeholder="Nome do responsavel" value={form.ResponsavelArea} required onChange={(value) => updateField("ResponsavelArea", value)} />
+          <Field label="E-mail do responsavel" placeholder="responsavel@bracell.com" value={form.ResponsavelAreaEmail} onChange={(value) => updateField("ResponsavelAreaEmail", value)} />
+          <SelectField label="Empresa" options={data.config.companies} value={form.Empresa} required onChange={(value) => updateField("Empresa", value)} />
+          <SelectField label="Unidade ou planta" options={data.config.units} value={form.UnidadePlanta} required onChange={(value) => updateField("UnidadePlanta", value)} />
+          <SelectField label="Prioridade" options={data.config.priorities} value={form.Prioridade} required onChange={(value) => updateField("Prioridade", value)} />
+          <Field label="E-mail de contato" placeholder="nome@bracell.com" value={form.EmailContato} required onChange={(value) => updateField("EmailContato", value)} />
+          <Field label="Telefone de contato" placeholder="+55" value={form.TelefoneContato} onChange={(value) => updateField("TelefoneContato", value)} />
+          <Field label="Justificativa da urgencia" placeholder="Obrigatoria para prioridade alta ou critica" value={form.JustificativaUrgencia} wide onChange={(value) => updateField("JustificativaUrgencia", value)} />
+          <Field label="Resumo da solicitacao" placeholder="Descreva o contexto da venda ou destinacao" value={form.ResumoSolicitacao} required wide multiline onChange={(value) => updateField("ResumoSolicitacao", value)} />
+          <Field label="Local de armazenagem" placeholder="Informe onde o material esta disponivel" value={form.LocalArmazenagem} required wide multiline onChange={(value) => updateField("LocalArmazenagem", value)} />
         </div>
       </Panel>
 
-      <Panel title="Documentação" icon={<FileText size={18} />}>
+      <Panel title="Documentacao" icon={<FileText size={18} />}>
         <div className="document-rules">
           {Object.keys(documentRules).map((category) => (
             <div className="rule-block" key={category}>
@@ -397,15 +517,15 @@ function NewRequestView({ data, onAction }: { data: PortalData; onAction: (actio
           ))}
         </div>
         <label className="declaration">
-          <input type="checkbox" />
-          <span>Declaro que consultei o procedimento aplicável e que os documentos enviados estão completos, atualizados e correspondem a esta solicitação.</span>
+          <input type="checkbox" checked={declared} onChange={(event) => setDeclared(event.target.checked)} />
+          <span>Declaro que consultei o procedimento aplicavel e que os documentos enviados estao completos, atualizados e correspondem a esta solicitacao.</span>
         </label>
       </Panel>
 
       <div className="action-bar">
-        <button type="button" className="secondary-button" onClick={() => localAction("draft.save")}>Salvar rascunho</button>
-        <button type="button" className="primary-button" onClick={() => localAction("request.submit")}>Enviar solicitação</button>
-        <button type="button" className="ghost-button" onClick={() => localAction("request.cancel")}>Cancelar</button>
+        <button type="button" className="secondary-button" onClick={saveDraft}>Salvar rascunho</button>
+        <button type="button" className="primary-button" onClick={submitRequest}>Enviar solicitacao</button>
+        <button type="button" className="ghost-button" onClick={cancelRequest}>Cancelar</button>
       </div>
     </div>
   );
@@ -416,47 +536,69 @@ function DetailsView({
   request,
   tab,
   onTabChange,
-  onAction
+  onAction,
+  onPrevious,
+  onNext
 }: {
   data: PortalData;
   request: PortalRequest;
   tab: string;
   onTabChange: (tab: string) => void;
   onAction: (action: PortalAction) => void;
+  onPrevious?: () => void;
+  onNext?: () => void;
 }): React.ReactElement {
   const documents = data.documents.filter((document) => document.requestId === request.ID);
   const approvals = data.approvals.filter((approval) => approval.requestId === request.ID);
   const messages = data.messages.filter((message) => message.requestId === request.ID);
   const history = data.history.filter((entry) => entry.requestId === request.ID);
-  const tabs = [
+  const tabs: Array<[string, string]> = [
     ["overview", "Visão geral"],
     ["documents", "Documentos"],
     ["approvals", "Aprovações"],
     ["communication", "Comunicação"],
     ["history", "Histórico"]
   ];
+  const currentTabIndex = Math.max(0, tabs.findIndex(([id]) => id === tab));
+
+  function goTab(offset: number): void {
+    const nextIndex = (currentTabIndex + offset + tabs.length) % tabs.length;
+    onTabChange(tabs[nextIndex][0]);
+  }
 
   return (
     <div className="screen-stack">
       <div className="detail-hero">
+        <button className="hero-nav-arrow" type="button" onClick={onPrevious} disabled={!onPrevious} aria-label="Solicitacao anterior">
+          <ChevronLeft size={20} />
+        </button>
         <div>
           <span className="eyebrow">{request.Codigo}</span>
           <h2>{request.Title}</h2>
           <p>{request.ResumoSolicitacao}</p>
         </div>
         <StatusBadge status={request.Status} />
+        <button className="hero-nav-arrow" type="button" onClick={onNext} disabled={!onNext} aria-label="Proxima solicitacao">
+          <ChevronRight size={20} />
+        </button>
       </div>
       <div className="tabs">
+        <button className="tab-arrow" type="button" onClick={() => goTab(-1)} aria-label="Aba anterior">
+          <ChevronLeft size={18} />
+        </button>
         {tabs.map(([id, label]) => (
           <button key={id} className={tab === id ? "active" : ""} type="button" onClick={() => onTabChange(id)}>
             {label}
           </button>
         ))}
+        <button className="tab-arrow" type="button" onClick={() => goTab(1)} aria-label="Proxima aba">
+          <ChevronRight size={18} />
+        </button>
       </div>
       {tab === "overview" && <OverviewTab request={request} />}
       {tab === "documents" && <DocumentsTab documents={documents} onAction={(type) => onAction({ type, requestId: request.ID })} />}
       {tab === "approvals" && <ApprovalsTimeline approvals={approvals} />}
-      {tab === "communication" && <CommunicationTab messages={messages} onAction={() => onAction({ type: "message.send", requestId: request.ID })} />}
+      {tab === "communication" && <CommunicationTab messages={messages} onAction={(body) => onAction({ type: "message.send", requestId: request.ID, payload: { body } })} />}
       {tab === "history" && <HistoryTab entries={history} />}
     </div>
   );
@@ -464,6 +606,20 @@ function DetailsView({
 
 function ApprovalsView({ data, onOpen, onAction }: { data: PortalData; onOpen: (request: PortalRequest) => void; onAction: (action: PortalAction) => void }): React.ReactElement {
   const approvals = data.approvals.filter((approval) => approval.approverEmail === data.currentUser.email && approval.status === "Pendente");
+  const [comments, setComments] = React.useState<Record<string, string>>({});
+
+  function commentFor(approvalId: string): string {
+    return comments[approvalId] ?? "";
+  }
+
+  function updateComment(approvalId: string, value: string): void {
+    setComments((current) => ({ ...current, [approvalId]: value }));
+  }
+
+  function sendApprovalAction(type: string, requestId: number, approvalId: string): void {
+    onAction({ type, requestId, payload: { comment: commentFor(approvalId).trim() } });
+    updateComment(approvalId, "");
+  }
 
   return (
     <Panel title="Aprovações atribuídas a mim" icon={<ClipboardCheck size={18} />}>
@@ -478,12 +634,18 @@ function ApprovalsView({ data, onOpen, onAction }: { data: PortalData; onOpen: (
                   <span className="eyebrow">{approval.stage}</span>
                   <h3>{request.Codigo} · {request.Title}</h3>
                   <p>{request.ResumoSolicitacao}</p>
+                  <textarea
+                    className="approval-comment"
+                    placeholder="Comentario para registrar na solicitacao"
+                    value={commentFor(approval.id)}
+                    onChange={(event) => updateComment(approval.id, event.target.value)}
+                  />
                 </div>
                 <div className="approval-actions">
                   <button className="ghost-button" type="button" onClick={() => onOpen(request)}>Abrir</button>
-                  <button className="secondary-button" type="button" onClick={() => onAction({ type: "approval.return", requestId: request.ID })}>Devolver</button>
-                  <button className="danger-button" type="button" onClick={() => onAction({ type: "approval.reject", requestId: request.ID })}>Recusar</button>
-                  <button className="primary-button" type="button" onClick={() => onAction({ type: "approval.approve", requestId: request.ID })}>Aprovar</button>
+                  <button className="secondary-button" type="button" disabled={!commentFor(approval.id).trim()} onClick={() => sendApprovalAction("approval.return", request.ID, approval.id)}>Devolver</button>
+                  <button className="danger-button" type="button" disabled={!commentFor(approval.id).trim()} onClick={() => sendApprovalAction("approval.reject", request.ID, approval.id)}>Recusar</button>
+                  <button className="primary-button" type="button" onClick={() => sendApprovalAction("approval.approve", request.ID, approval.id)}>Aprovar</button>
                 </div>
               </article>
             );
@@ -600,7 +762,16 @@ function ApprovalsTimeline({ approvals }: { approvals: PortalApproval[] }): Reac
   );
 }
 
-function CommunicationTab({ messages, onAction }: { messages: PortalMessage[]; onAction: () => void }): React.ReactElement {
+function CommunicationTab({ messages, onAction }: { messages: PortalMessage[]; onAction: (body: string) => void }): React.ReactElement {
+  const [body, setBody] = React.useState("");
+
+  function sendMessage(): void {
+    const trimmedBody = body.trim();
+    if (!trimmedBody) return;
+    onAction(trimmedBody);
+    setBody("");
+  }
+
   return (
     <Panel title="Comunicação" icon={<MessageSquare size={18} />}>
       <div className="message-list">
@@ -613,8 +784,8 @@ function CommunicationTab({ messages, onAction }: { messages: PortalMessage[]; o
         ))}
       </div>
       <div className="message-compose">
-        <textarea placeholder="Escreva uma mensagem corporativa ou solicitação de esclarecimento" />
-        <button type="button" className="primary-button" onClick={onAction}>Enviar mensagem</button>
+        <textarea placeholder="Escreva uma mensagem corporativa ou solicitação de esclarecimento" value={body} onChange={(event) => setBody(event.target.value)} />
+        <button type="button" className="primary-button" disabled={!body.trim()} onClick={sendMessage}>Enviar mensagem</button>
       </div>
     </Panel>
   );
@@ -726,22 +897,54 @@ function StatePanel({ title, text, tone }: { title: string; text: string; tone?:
   );
 }
 
-function Field({ label, placeholder, wide, multiline }: { label: string; placeholder: string; wide?: boolean; multiline?: boolean }): React.ReactElement {
+function Field({
+  label,
+  placeholder,
+  value,
+  onChange,
+  wide,
+  multiline,
+  required
+}: {
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (value: string) => void;
+  wide?: boolean;
+  multiline?: boolean;
+  required?: boolean;
+}): React.ReactElement {
   return (
     <label className={wide ? "field wide" : "field"}>
-      <span>{label}</span>
-      {multiline ? <textarea placeholder={placeholder} /> : <input placeholder={placeholder} />}
+      <span>{label}{required ? " *" : ""}</span>
+      {multiline ? (
+        <textarea placeholder={placeholder} value={value} onChange={(event) => onChange(event.target.value)} required={required} />
+      ) : (
+        <input placeholder={placeholder} value={value} onChange={(event) => onChange(event.target.value)} required={required} />
+      )}
     </label>
   );
 }
 
-function SelectField({ label, options }: { label: string; options: string[] }): React.ReactElement {
+function SelectField({
+  label,
+  options,
+  value,
+  onChange,
+  required
+}: {
+  label: string;
+  options: string[];
+  value: string;
+  onChange: (value: string) => void;
+  required?: boolean;
+}): React.ReactElement {
   return (
     <label className="field">
-      <span>{label}</span>
-      <select>
+      <span>{label}{required ? " *" : ""}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)} required={required}>
         <option value="">Selecione</option>
-        {options.map((option) => <option key={option}>{option}</option>)}
+        {options.map((option) => <option key={option} value={option}>{option}</option>)}
       </select>
     </label>
   );

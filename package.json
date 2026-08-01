@@ -1,6 +1,6 @@
 {
   "name": "bracell-venda-ativos-pcf",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Portal Comercial de Venda de Ativos - PCF React para Power Apps Canvas.",
   "scripts": {
     "build": "pcf-scripts build",
