@@ -1,0 +1,12 @@
+node_modules/
+out/
+dist/
+bin/
+obj/
+Solutions/**/bin/
+Solutions/**/obj/
+*.log
+pcf-harness-*.png
+.pcf/
+.vscode/
+.tmp*/
