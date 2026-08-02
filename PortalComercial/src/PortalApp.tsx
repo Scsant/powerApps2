@@ -161,6 +161,12 @@ export function PortalApp({ data, selectedRequestId, loadResource, onAction }: P
     changeView(nextView);
   }
 
+  function returnToLanding(): void {
+    setView("home");
+    setTab("overview");
+    setHasEnteredSystem(false);
+  }
+
   if (!hasEnteredSystem) {
     return <LandingPage logoUrl={assetUrls.logo} heroUrl={assetUrls.hero} onEnter={() => setHasEnteredSystem(true)} />;
   }
@@ -208,14 +214,15 @@ export function PortalApp({ data, selectedRequestId, loadResource, onAction }: P
         <div className="bracell-content">
           {view !== "details" && currentPage && (
             <div className="page-stepper" aria-label="Navegação entre páginas">
-              <button type="button" className="page-arrow" onClick={() => goPage(previousPage?.id)} disabled={!previousPage} aria-label="Página anterior">
+              <button type="button" className="page-arrow" onClick={() => (previousPage ? goPage(previousPage.id) : returnToLanding())} aria-label={previousPage ? "Página anterior" : "Voltar para landing"}>
                 <ChevronLeft size={18} />
-                <span>{previousPage?.label ?? "Anterior"}</span>
+                <span>{previousPage?.label ?? "Landing"}</span>
               </button>
               <div className="page-stepper-current">
                 <span>Página atual</span>
                 <strong>{currentPage.label}</strong>
               </div>
+              <button type="button" className="page-landing-button" onClick={returnToLanding}>Landing</button>
               <button type="button" className="page-arrow next" onClick={() => goPage(nextPage?.id)} disabled={!nextPage} aria-label="Próxima página">
                 <span>{nextPage?.label ?? "Próxima"}</span>
                 <ChevronRight size={18} />
