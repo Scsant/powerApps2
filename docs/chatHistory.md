@@ -1,0 +1,5 @@
+EU: Claude eu estou com esse sistema em react PCF onde empacotei uma solution com o C#  para subir no power apps, já subi e a tela ficou maravilhosa e agora preciso conectar os dados ao componente React no canvas app, eu montei toda a solução baseado na lista que inclusive está em docs\sharepoint-mapping.md.
+O desafio agora é montar as formulas para chamar os jsons e fazer o fluxo de inserir uma solicitação aparecer na lista.
+Aqui no nosso ambiente eu não vou conseguir rodar react ara rodar terei que ir na VM, lá eu não consigo rodar claude code, então a gente trabalha na mesma pasta e se precisar rodar algo vc me envia o comando e eu rodo na VM. Mas acredito que não vamos precisar mexer com nada agora somente conectar a lista no componente React. Vale lembrar que meu power apps as formulas tem como separador o ; e não a ,
+
+Claude: 
