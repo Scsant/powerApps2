@@ -47,6 +47,13 @@ contra o processo real da Bracell antes de publicar. Se alguma estiver errada, a
 Adicione ao lado da coleção `colAdministradores` já existente (`docs/plano-dados-reais-e-escrita.md`
 seção E.3). **Troque o e-mail placeholder pelo aprovador comercial real** antes de publicar:
 
+> **Separador de encadeamento**: se este `ClearCollect` for a única instrução em `App.OnStart`, use só
+> `;` internamente (já está certo abaixo). Se você já tiver outras instruções soltas em `App.OnStart`
+> (por exemplo, o `ClearCollect(colAdministradores; ...)` de `docs/plano-dados-reais-e-escrita.md`
+> seção E.3), separe as duas instruções com `;;` (duplo) — o separador decimal deste Power Apps é
+> vírgula, e nesse caso o operador de encadeamento entre instruções é `;;`, não `;`. Exemplo:
+> `ClearCollect(colAdministradores; ...);; ClearCollect(colAprovadorComercialPadrao; ...)`.
+
 ```
 ClearCollect(
     colAprovadorComercialPadrao;
@@ -65,18 +72,30 @@ ClearCollect(
 
 ## 3. `OnChange` do componente — Switch completo
 
-Selecione `PortalComercial2`, propriedade `OnChange`, e cole (substitui o bloco de
+Selecione `PortalComercial3`, propriedade `OnChange`, e cole (substitui o bloco de
 `docs/plano-dados-reais-e-escrita.md` E.4 — mantém `request.submit`/`draft.save` como já estavam,
-troca as aprovações). **Atenção**: usa `;` como separador de lista/argumento, conforme o Power Apps
-deste usuário (`docs/chatHistory.md`), não `,`.
+troca as aprovações). **Atenção**: usa `;` como separador de lista/argumento em TODO lugar, inclusive
+entre o valor de cada `Switch`/case e seu resultado — a versão anterior deste documento tinha `,`
+sobrando depois de cada case (`"request.submit",` etc.), o que gera o erro "Caracteres inesperados" no
+Studio. Corrigido abaixo. Também usa `UsuáriosdoOffice365` (nome do conector Office 365 Users
+localizado neste Studio em pt-BR) em vez de `Office365Users` — confira no painel **Dados** o nome
+exato da conexão nesta tela; se estiver diferente, ajuste todas as ocorrências antes de colar.
+
+> **Escopo de registro**: dentro de `{ acao: ...; registro: ... }`, o campo `registro` não pode
+> referenciar `acao` — campos de um mesmo registro não se enxergam entre si em Power Fx. Por isso a
+> fórmula usa dois `With` aninhados: o de fora define `acao`, o de dentro define `registro` já podendo
+> usar `acao` (que agora é uma variável de escopo externo, não um campo irmão). Repare no `)` extra no
+> final da fórmula, fechando esse `With` adicional.
 
 ```
 With(
-    { acao: ParseJSON(PortalComercial2.currentActionJson); registro: LookUp(solicitacaoVenda; ID = Value(acao.requestId)) };
-    Switch(
-        Text(acao.type);
+    { acao: ParseJSON(PortalComercial3.currentActionJson) };
+    With(
+        { registro: LookUp(solicitacaoVenda; ID = Value(Text(acao.requestId))) };
+        Switch(
+            Text(acao.type);
 
-        "request.submit",
+        "request.submit";
         Patch(
             solicitacaoVenda;
             Defaults(solicitacaoVenda);
@@ -88,7 +107,7 @@ With(
                 MotivoDestinacao: { Value: Text(acao.payload.MotivoDestinacao) };
                 Area: Text(acao.payload.Area);
                 Empresa: { Value: Text(acao.payload.Empresa) };
-                UnidadePlanta: { Value: Text(acao.payload.UnidadePlanta) };
+                UnidadePlanta: Text(acao.payload.UnidadePlanta);
                 Prioridade: { Value: Text(acao.payload.Prioridade) };
                 EmailContato: Text(acao.payload.EmailContato);
                 TelefoneContato: Text(acao.payload.TelefoneContato);
@@ -97,9 +116,9 @@ With(
                 LocalArmazenagem: Text(acao.payload.LocalArmazenagem);
                 EtapaAtual: { Value: "Nova solicitação" };
                 Solicitante: {
-                    Claims: "i:0#.f|membership|" & Lower(Office365Users.MyProfile().Mail);
-                    DisplayName: Office365Users.MyProfile().DisplayName;
-                    Email: Office365Users.MyProfile().Mail;
+                    Claims: "i:0#.f|membership|" & Lower(UsuáriosdoOffice365.MyProfile().Mail);
+                    DisplayName: UsuáriosdoOffice365.MyProfile().DisplayName;
+                    Email: UsuáriosdoOffice365.MyProfile().Mail;
                     Department: "";
                     JobTitle: "";
                     Picture: ""
@@ -119,7 +138,7 @@ With(
             }
         );
 
-        "draft.save",
+        "draft.save";
         Patch(
             solicitacaoVenda;
             Defaults(solicitacaoVenda);
@@ -128,9 +147,9 @@ With(
                 Status: { Value: "Rascunho" };
                 DataSolicitacao: Now();
                 Solicitante: {
-                    Claims: "i:0#.f|membership|" & Lower(Office365Users.MyProfile().Mail);
-                    DisplayName: Office365Users.MyProfile().DisplayName;
-                    Email: Office365Users.MyProfile().Mail;
+                    Claims: "i:0#.f|membership|" & Lower(UsuáriosdoOffice365.MyProfile().Mail);
+                    DisplayName: UsuáriosdoOffice365.MyProfile().DisplayName;
+                    Email: UsuáriosdoOffice365.MyProfile().Mail;
                     Department: "";
                     JobTitle: "";
                     Picture: ""
@@ -138,11 +157,11 @@ With(
             }
         );
 
-        "approval.approve",
+        "approval.approve";
         Switch(
             Text(registro.EtapaAtual.Value);
 
-            "Aprovação gestor",
+            "Aprovação gestor";
             Patch(
                 solicitacaoVenda;
                 registro;
@@ -151,9 +170,9 @@ With(
                     DataAprovGestor: Now();
                     ComentarioGestor: Text(acao.payload.comment);
                     AprovadorGestor: {
-                        Claims: "i:0#.f|membership|" & Lower(Office365Users.MyProfile().Mail);
-                        DisplayName: Office365Users.MyProfile().DisplayName;
-                        Email: Office365Users.MyProfile().Mail;
+                        Claims: "i:0#.f|membership|" & Lower(UsuáriosdoOffice365.MyProfile().Mail);
+                        DisplayName: UsuáriosdoOffice365.MyProfile().DisplayName;
+                        Email: UsuáriosdoOffice365.MyProfile().Mail;
                         Department: "";
                         JobTitle: "";
                         Picture: ""
@@ -161,9 +180,9 @@ With(
                     EtapaAtual: { Value: "Aprovação Comercial" };
                     ResponsavelAtual: If(!IsBlank(registro.AprovadorComercial); registro.AprovadorComercial; First(colAprovadorComercialPadrao))
                 }
-            ),
+            );
 
-            "Aprovação Comercial",
+            "Aprovação Comercial";
             Patch(
                 solicitacaoVenda;
                 registro;
@@ -172,9 +191,9 @@ With(
                     DataAprovComercial: Now();
                     ComentarioComercial: Text(acao.payload.comment);
                     AprovadorComercial: {
-                        Claims: "i:0#.f|membership|" & Lower(Office365Users.MyProfile().Mail);
-                        DisplayName: Office365Users.MyProfile().DisplayName;
-                        Email: Office365Users.MyProfile().Mail;
+                        Claims: "i:0#.f|membership|" & Lower(UsuáriosdoOffice365.MyProfile().Mail);
+                        DisplayName: UsuáriosdoOffice365.MyProfile().DisplayName;
+                        Email: UsuáriosdoOffice365.MyProfile().Mail;
                         Department: "";
                         JobTitle: "";
                         Picture: ""
@@ -185,11 +204,11 @@ With(
             )
         );
 
-        "approval.reject",
+        "approval.reject";
         Switch(
             Text(registro.EtapaAtual.Value);
 
-            "Aprovação gestor",
+            "Aprovação gestor";
             Patch(
                 solicitacaoVenda;
                 registro;
@@ -200,9 +219,9 @@ With(
                     Status: { Value: "Reprovado" };
                     ResponsavelAtual: registro.Solicitante
                 }
-            ),
+            );
 
-            "Aprovação Comercial",
+            "Aprovação Comercial";
             Patch(
                 solicitacaoVenda;
                 registro;
@@ -216,11 +235,11 @@ With(
             )
         );
 
-        "approval.return",
+        "approval.return";
         Switch(
             Text(registro.EtapaAtual.Value);
 
-            "Aprovação gestor",
+            "Aprovação gestor";
             Patch(
                 solicitacaoVenda;
                 registro;
@@ -229,9 +248,9 @@ With(
                     EtapaAtual: { Value: "Avaliação técnica" };
                     ResponsavelAtual: registro.Solicitante
                 }
-            ),
+            );
 
-            "Aprovação Comercial",
+            "Aprovação Comercial";
             Patch(
                 solicitacaoVenda;
                 registro;
@@ -245,6 +264,7 @@ With(
 
         /* "message.send", "request.cancel", "document.*": sem ação de gravação por enquanto — ver
            seção G de docs/plano-dados-reais-e-escrita.md */
+        )
     )
 )
 ```

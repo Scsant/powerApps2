@@ -88,11 +88,60 @@ function buildApprovals(requests: PortalRequest[], stages: string[]): PortalAppr
   return approvals;
 }
 
+const REQUEST_STRING_FIELDS: Array<keyof PortalRequest> = [
+  "Title",
+  "Tipo",
+  "Status",
+  "DataSolicitacao",
+  "Solicitante",
+  "SolicitanteEmail",
+  "Area",
+  "Empresa",
+  "UnidadePlanta",
+  "ModalidadeVenda",
+  "EtapaAtual",
+  "ResponsavelAtual",
+  "ResponsavelEmail",
+  "Prioridade",
+  "MotivoDestinacao",
+  "ResponsavelArea",
+  "ResumoSolicitacao",
+  "EmailContato",
+  "TelefoneContato",
+  "LocalArmazenagem",
+  "Modified",
+  "Created",
+  "PrazoPrimeiroContato",
+  "PrazoConclusao",
+  "UltimaMovimentacao",
+  "ProximaAcao",
+  "Codigo"
+];
+
+/**
+ * Colunas do SharePoint (Choice/Person/Text) vêm como null quando o item ainda não foi preenchido
+ * (ex.: rascunho salvo antes da etapa ser definida). Os tipos de PortalRequest assumem string
+ * obrigatória, então normalizamos aqui — na borda com os dados externos — para não propagar null
+ * para chamadas de método de string (`.includes`, `.trim`, etc.) no resto do componente.
+ */
+function normalizeRequests(requests: PortalRequest[]): PortalRequest[] {
+  return requests.map((request) => {
+    const normalized = { ...request } as Record<string, unknown>;
+    for (const field of REQUEST_STRING_FIELDS) {
+      if (normalized[field] == null) {
+        normalized[field] = "";
+      }
+    }
+    return normalized as unknown as PortalRequest;
+  });
+}
+
 export function buildPortalData(parameters: IInputs): PortalData {
   try {
     const parsedConfig = parseJson<Partial<PortalConfig>>(parameters.configJson.raw);
-    const currentUser = parseJson<PortalUser>(parameters.currentUserJson.raw) ?? defaultPortalData.currentUser;
-    const requests = parseJson<PortalRequest[]>(parameters.requestsJson.raw) ?? defaultPortalData.requests;
+    const parsedUser = parseJson<Partial<PortalUser>>(parameters.currentUserJson.raw);
+    const currentUser = parsedUser ? { ...defaultPortalData.currentUser, ...parsedUser } : defaultPortalData.currentUser;
+    const requests = normalizeRequests(parseJson<PortalRequest[]>(parameters.requestsJson.raw) ?? defaultPortalData.requests);
     const config = parsedConfig ? { ...defaultPortalData.config, ...parsedConfig } : defaultPortalData.config;
 
     return {

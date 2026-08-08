@@ -524,7 +524,7 @@ de testes.
 1. **Power Apps → Soluções** → localizar `PortalComercialVendaAtivos` (já importada antes).
 2. **Importar solução atualizada** → selecione o novo zip Unmanaged.
 3. Confirme que a versão do componente subiu pra `0.2.0` na tela de detalhes da solução.
-4. Abra o app canvas onde `PortalComercial2` está inserido — o componente deve atualizar sozinho
+4. Abra o app canvas onde `PortalComercial1` está inserido — o componente deve atualizar sozinho
    (pode precisar remover e reinserir na tela se o Studio não atualizar visualmente, mas os dados
    nas propriedades `Exibir`/fórmulas continuam).
 
@@ -541,61 +541,69 @@ site "APP - Venda de Ativos" (**Dados → + Adicionar dados → SharePoint**).
 
 Usando o mapeamento da seção B:
 
+> **Separador `;` vs `,`**: este ambiente de Power Apps usa `;` como separador de argumentos/itens de
+> lista (ver `docs/chatHistory.md`), não `,`. A fórmula abaixo já está no formato correto.
+>
+> **Colunas de SLA (`PrazoPrimeiroContato`, `PrazoConclusao`, `ProximaAcao`)**: até a criação real
+> dessas 3 colunas em `solicitacaoVenda` (ver seção A), a fórmula usa um cálculo local em vez de ler a
+> coluna. Quando as colunas existirem de fato, troque as 3 linhas indicadas por leitura direta
+> (`PrazoPrimeiroContato: PrazoPrimeiroContato`, etc).
+
 ```
 JSON(
     ForAll(
-        solicitacaoVenda,
+        solicitacaoVenda;
         {
-            ID: ID,
-            Codigo: "VA-" & Text(Year(DataSolicitacao), "0000") & "-" & Text(ID, "0000"),
-            Title: Title,
-            Tipo: Tipo.Value,
-            Status: Status.Value,
-            DataSolicitacao: DataSolicitacao,
-            Solicitante: Solicitante.DisplayName,
-            SolicitanteEmail: Solicitante.Email,
-            Area: Area,
-            Empresa: Empresa.Value,
-            UnidadePlanta: UnidadePlanta,
-            ModalidadeVenda: ModalidadeVenda.Value,
-            EtapaAtual: EtapaAtual.Value,
-            ResponsavelAtual: ResponsavelAtual.DisplayName,
-            ResponsavelEmail: ResponsavelAtual.Email,
-            Prioridade: Prioridade.Value,
-            ValorEstimadoTotal: ValorEstimadoTotal,
-            ValorFinalVenda: ValorFinalVenda,
-            ClienteComprador: ClienteComprador,
-            StatusAprovGestor: StatusAprovGestor.Value,
-            AprovadorGestor: AprovadorGestor.DisplayName,
-            DataAprovGestor: DataAprovGestor,
-            ComentarioGestor: ComentarioGestor,
-            StatusLogistica: StatusLogistica.Value,
-            StatusFiscalNF: StatusFiscalNF.Value,
-            NumeroOVSAP: NumeroOVSAP,
-            NumeroNF: NumeroNF,
-            ParecerTecnico: ParecerTecnico,
-            FormularioBaixaCoA: FormularioBaixaCoA.Value,
-            DataConclusao: DataConclusao,
-            ObservacoesFinais: ObservacoesFinais,
-            StatusAprovComercial: StatusAprovComercial.Value,
-            DataAprovComercial: DataAprovComercial,
-            ComentarioComercial: ComentarioComercial,
-            AprovadorComercial: AprovadorComercial.DisplayName,
-            MotivoDestinacao: MotivoDestinacao.Value,
-            ResponsavelArea: ResponsavelArea.DisplayName,
-            JustificativaUrgencia: JustificativaUrgencia,
-            ResumoSolicitacao: ResumoSolicitacao,
-            EmailContato: EmailContato,
-            TelefoneContato: TelefoneContato,
-            LocalArmazenagem: LocalArmazenagem,
-            Modified: Modified,
-            Created: Created,
-            PrazoPrimeiroContato: PrazoPrimeiroContato,
-            PrazoConclusao: PrazoConclusao,
-            UltimaMovimentacao: Modified,
-            ProximaAcao: ProximaAcao
+            ID: ID;
+            Codigo: "VA-" & Text(Year(DataSolicitacao); "0000") & "-" & Text(ID; "0000");
+            Title: Title;
+            Tipo: Tipo.Value;
+            Status: Status.Value;
+            DataSolicitacao: DataSolicitacao;
+            Solicitante: Solicitante.DisplayName;
+            SolicitanteEmail: Solicitante.Email;
+            Area: Area;
+            Empresa: Empresa.Value;
+            UnidadePlanta: UnidadePlanta;
+            ModalidadeVenda: ModalidadeVenda.Value;
+            EtapaAtual: EtapaAtual.Value;
+            ResponsavelAtual: ResponsavelAtual.DisplayName;
+            ResponsavelEmail: ResponsavelAtual.Email;
+            Prioridade: Prioridade.Value;
+            ValorEstimadoTotal: ValorEstimadoTotal;
+            ValorFinalVenda: ValorFinalVenda;
+            ClienteComprador: ClienteComprador;
+            StatusAprovGestor: StatusAprovGestor.Value;
+            AprovadorGestor: AprovadorGestor.DisplayName;
+            DataAprovGestor: DataAprovGestor;
+            ComentarioGestor: ComentarioGestor;
+            StatusLogistica: StatusLogistica.Value;
+            StatusFiscalNF: StatusFiscalNF.Value;
+            NumeroOVSAP: NumeroOVSAP;
+            NumeroNF: NumeroNF;
+            ParecerTecnico: ParecerTecnico;
+            FormularioBaixaCoA: FormularioBaixaCoA.Value;
+            DataConclusao: DataConclusao;
+            ObservacoesFinais: ObservacoesFinais;
+            StatusAprovComercial: StatusAprovComercial.Value;
+            DataAprovComercial: DataAprovComercial;
+            ComentarioComercial: ComentarioComercial;
+            AprovadorComercial: AprovadorComercial.DisplayName;
+            MotivoDestinacao: MotivoDestinacao.Value;
+            ResponsavelArea: ResponsavelArea.DisplayName;
+            JustificativaUrgencia: JustificativaUrgencia;
+            ResumoSolicitacao: ResumoSolicitacao;
+            EmailContato: EmailContato;
+            TelefoneContato: TelefoneContato;
+            LocalArmazenagem: LocalArmazenagem;
+            Modified: Modified;
+            Created: Created;
+            PrazoPrimeiroContato: DateAdd(DataSolicitacao; 2; TimeUnit.Days);
+            PrazoConclusao: DateAdd(DataSolicitacao; 30; TimeUnit.Days);
+            UltimaMovimentacao: Modified;
+            ProximaAcao: "Aguardando: " & EtapaAtual.Value
         }
-    ),
+    );
     JSONFormat.IgnoreBinaryData
 )
 ```
@@ -611,10 +619,16 @@ Adicione o conector **Office 365 Users** ao app (**Dados → + Adicionar dados �
 Defina uma coleção de e-mails com papel de administrador (ajuste os e-mails reais depois) — coloque
 no `App.OnStart`:
 
+> Separador de lista `;`, não `,` (ver nota da seção E.2). **Atenção ao encadear** este `ClearCollect`
+> com o `ClearCollect(colAprovadorComercialPadrao; ...)` de `docs/aprovacoes-fluxo.md` seção 2 na mesma
+> propriedade `App.OnStart`: como o separador decimal deste Power Apps é vírgula, duas instruções soltas
+> (não argumentos de uma função) se separam com `;;` (duplo), não `;`. Ou seja, cole:
+> `ClearCollect(colAdministradores; ...);; ClearCollect(colAprovadorComercialPadrao; ...)`.
+
 ```
 ClearCollect(
-    colAdministradores,
-    { Email: "fulano@bracell.com" },
+    colAdministradores;
+    { Email: "fulano@bracell.com" };
     { Email: "ciclana@bracell.com" }
 )
 ```
@@ -623,31 +637,31 @@ E na propriedade `currentUserJson` do componente:
 
 ```
 With(
-    { perfil: Office365Users.MyProfile() },
+    { perfil: UsuáriosdoOffice365.MyProfile() };
     JSON(
         {
-            id: perfil.Id,
-            displayName: perfil.DisplayName,
-            email: perfil.Mail,
-            area: perfil.Department,
-            jobTitle: perfil.JobTitle,
+            id: perfil.Id;
+            displayName: perfil.DisplayName;
+            email: perfil.Mail;
+            area: perfil.Department;
+            jobTitle: perfil.JobTitle;
             photoUrl: IfError(
-                Substitute(JSON(Office365Users.UserPhoto(perfil.Mail), JSONFormat.IncludeBinaryData), """", ""),
+                Substitute(JSON(UsuáriosdoOffice365.UserPhoto(perfil.Mail); JSONFormat.IncludeBinaryData); """"; ""),
                 ""
-            ),
+            );
             roles: If(
-                !IsBlank(LookUp(colAdministradores, Lower(Email) = Lower(perfil.Mail))),
-                ["Administrador"],
+                !IsBlank(LookUp(colAdministradores; Lower(Email) = Lower(perfil.Mail)));
+                ["Administrador"];
                 ["Solicitante"]
             )
-        },
+        };
         JSONFormat.IgnoreBinaryData
     )
 )
 ```
 
 Notas:
-- `Office365Users.UserPhoto()` falha (erro) para usuários sem foto configurada no Microsoft 365 —
+- `UsuáriosdoOffice365.UserPhoto()` falha (erro) para usuários sem foto configurada no Microsoft 365 —
   por isso o `IfError(..., "")`.
 - `colAdministradores` é uma solução simples pra MVP. Se preferir algo mais robusto depois, dá pra
   trocar por checagem de grupo do Azure AD via `Office365Groups.ListGroupMembers(...)`, sem mudar
@@ -655,98 +669,85 @@ Notas:
 
 ### E.4 `OnChange` do componente — gravar de volta no SharePoint
 
-Selecione `PortalComercial2`, propriedade `OnChange`, e cole:
+> **Superseded**: o bloco `approval.approve` / `approval.reject` / `approval.return` abaixo foi
+> substituído pela versão com etapas (`Aprovação gestor` / `Aprovação Comercial`) em
+> `docs/aprovacoes-fluxo.md` seção 3 — use aquele bloco, não este, para as aprovações. `request.submit`
+> e `draft.save` abaixo continuam válidos e já estão embutidos no bloco final de
+> `docs/aprovacoes-fluxo.md`. Mantido aqui só como referência histórica, já corrigido para `;` e para
+> o nome atual do controle (`PortalComercial3`).
+
+Selecione `PortalComercial3`, propriedade `OnChange`, e cole:
 
 ```
 With(
-    { acao: ParseJSON(PortalComercial2.currentActionJson) },
+    { acao: ParseJSON(PortalComercial3.currentActionJson) };
     Switch(
-        Text(acao.type),
+        Text(acao.type);
 
-        "request.submit",
+        "request.submit";
         Patch(
-            solicitacaoVenda,
-            Defaults(solicitacaoVenda),
+            solicitacaoVenda;
+            Defaults(solicitacaoVenda);
             {
-                Title: Text(acao.payload.Title),
-                Tipo: { Value: Text(acao.payload.Tipo) },
-                Status: { Value: "Em análise" },
-                DataSolicitacao: Now(),
-                MotivoDestinacao: { Value: Text(acao.payload.MotivoDestinacao) },
-                Area: Text(acao.payload.Area),
-                Empresa: { Value: Text(acao.payload.Empresa) },
-                UnidadePlanta: { Value: Text(acao.payload.UnidadePlanta) },
-                Prioridade: { Value: Text(acao.payload.Prioridade) },
-                EmailContato: Text(acao.payload.EmailContato),
-                TelefoneContato: Text(acao.payload.TelefoneContato),
-                JustificativaUrgencia: Text(acao.payload.JustificativaUrgencia),
-                ResumoSolicitacao: Text(acao.payload.ResumoSolicitacao),
-                LocalArmazenagem: Text(acao.payload.LocalArmazenagem),
-                EtapaAtual: { Value: "Nova solicitação" },
+                Title: Text(acao.payload.Title);
+                Tipo: { Value: Text(acao.payload.Tipo) };
+                Status: { Value: "Em análise" };
+                DataSolicitacao: Now();
+                MotivoDestinacao: { Value: Text(acao.payload.MotivoDestinacao) };
+                Area: Text(acao.payload.Area);
+                Empresa: { Value: Text(acao.payload.Empresa) };
+                UnidadePlanta: Text(acao.payload.UnidadePlanta);
+                Prioridade: { Value: Text(acao.payload.Prioridade) };
+                EmailContato: Text(acao.payload.EmailContato);
+                TelefoneContato: Text(acao.payload.TelefoneContato);
+                JustificativaUrgencia: Text(acao.payload.JustificativaUrgencia);
+                ResumoSolicitacao: Text(acao.payload.ResumoSolicitacao);
+                LocalArmazenagem: Text(acao.payload.LocalArmazenagem);
+                EtapaAtual: { Value: "Nova solicitação" };
                 Solicitante: {
-                    Claims: "i:0#.f|membership|" & Lower(Office365Users.MyProfile().Mail),
-                    DisplayName: Office365Users.MyProfile().DisplayName,
-                    Email: Office365Users.MyProfile().Mail,
-                    Department: "",
-                    JobTitle: "",
+                    Claims: "i:0#.f|membership|" & Lower(UsuáriosdoOffice365.MyProfile().Mail);
+                    DisplayName: UsuáriosdoOffice365.MyProfile().DisplayName;
+                    Email: UsuáriosdoOffice365.MyProfile().Mail;
+                    Department: "";
+                    JobTitle: "";
                     Picture: ""
-                },
+                };
                 ResponsavelArea: If(
-                    !IsBlank(Text(acao.payload.ResponsavelAreaEmail)),
+                    !IsBlank(Text(acao.payload.ResponsavelAreaEmail));
                     {
-                        Claims: "i:0#.f|membership|" & Lower(Text(acao.payload.ResponsavelAreaEmail)),
-                        DisplayName: Text(acao.payload.ResponsavelArea),
-                        Email: Text(acao.payload.ResponsavelAreaEmail),
-                        Department: "",
-                        JobTitle: "",
+                        Claims: "i:0#.f|membership|" & Lower(Text(acao.payload.ResponsavelAreaEmail));
+                        DisplayName: Text(acao.payload.ResponsavelArea);
+                        Email: Text(acao.payload.ResponsavelAreaEmail);
+                        Department: "";
+                        JobTitle: "";
                         Picture: ""
-                    },
+                    };
                     Blank()
                 )
             }
-        ),
+        );
 
-        "draft.save",
+        "draft.save";
         Patch(
-            solicitacaoVenda,
-            Defaults(solicitacaoVenda),
+            solicitacaoVenda;
+            Defaults(solicitacaoVenda);
             {
-                Title: Text(acao.payload.Title),
-                Status: { Value: "Rascunho" },
-                DataSolicitacao: Now(),
+                Title: Text(acao.payload.Title);
+                Status: { Value: "Rascunho" };
+                DataSolicitacao: Now();
                 Solicitante: {
-                    Claims: "i:0#.f|membership|" & Lower(Office365Users.MyProfile().Mail),
-                    DisplayName: Office365Users.MyProfile().DisplayName,
-                    Email: Office365Users.MyProfile().Mail,
-                    Department: "",
-                    JobTitle: "",
+                    Claims: "i:0#.f|membership|" & Lower(UsuáriosdoOffice365.MyProfile().Mail);
+                    DisplayName: UsuáriosdoOffice365.MyProfile().DisplayName;
+                    Email: UsuáriosdoOffice365.MyProfile().Mail;
+                    Department: "";
+                    JobTitle: "";
                     Picture: ""
                 }
             }
-        ),
-
-        "approval.approve",
-        Patch(
-            solicitacaoVenda,
-            LookUp(solicitacaoVenda, ID = Value(acao.requestId)),
-            { StatusAprovGestor: { Value: "Aprovado" }, DataAprovGestor: Now(), ComentarioGestor: Text(acao.payload.comment) }
-        ),
-
-        "approval.reject",
-        Patch(
-            solicitacaoVenda,
-            LookUp(solicitacaoVenda, ID = Value(acao.requestId)),
-            { StatusAprovGestor: { Value: "Reprovado" }, DataAprovGestor: Now(), ComentarioGestor: Text(acao.payload.comment), Status: { Value: "Reprovado" } }
-        ),
-
-        "approval.return",
-        Patch(
-            solicitacaoVenda,
-            LookUp(solicitacaoVenda, ID = Value(acao.requestId)),
-            { ComentarioGestor: Text(acao.payload.comment) }
         )
 
-        /* "message.send", "request.cancel", "document.*": sem ação de gravação por enquanto — ver seção F */
+        /* approval.approve / approval.reject / approval.return: ver docs/aprovacoes-fluxo.md seção 3 */
+        /* "message.send", "request.cancel", "document.*": sem ação de gravação por enquanto — ver seção G */
     )
 )
 ```
@@ -756,7 +757,7 @@ Picture}` é o padrão documentado pra gravar coluna Pessoa via fórmula sem um 
 o conector do SharePoint às vezes exige exatamente essas chaves (nem mais, nem menos) — **teste
 criando uma solicitação de teste e confira se o campo `Solicitante` grava certo na lista**. Se der
 erro, a alternativa mais confiável é trocar por um controle nativo "Combo Box (Pessoas)" do Power
-Apps ligado a `Office365Users.SearchUser()` e usar `ComboBoxPessoa.Selected` diretamente no `Patch`.
+Apps ligado a `UsuáriosdoOffice365.SearchUser()` e usar `ComboBoxPessoa.Selected` diretamente no `Patch`.
 
 ---
 
